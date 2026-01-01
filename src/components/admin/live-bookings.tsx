@@ -41,26 +41,33 @@ export function LiveBookings() {
          <CardDescription>Live count of all meal bookings and the 5 most recent.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {showLoadingState && <Skeleton className="h-8 w-1/4" />}
-        {canShowData && <div className="text-3xl font-bold">{bookings?.length ?? 0}</div>}
-        
+        {showLoadingState && (
+          <div className="space-y-4">
+            <Skeleton className="h-8 w-1/4" />
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-16 w-full" />
+          </div>
+        )}
         
         {canShowData && (
-          <div className="space-y-2">
-            <h4 className="text-sm font-medium">Recent Bookings</h4>
-            {recentBookings && recentBookings.length > 0 ? (
-              <ul className="space-y-1 text-xs text-muted-foreground">
-                {recentBookings.map((booking) => (
-                  <li key={booking.id} className="flex justify-between">
-                    <span>{getMealName(booking.menuItemId)}</span>
-                    <span className="font-mono text-xs">{new Date(booking.bookingTime).toLocaleTimeString()}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-xs text-muted-foreground">No recent bookings.</p>
-            )}
-          </div>
+          <>
+            <div className="text-3xl font-bold">{bookings?.length ?? 0}</div>
+            <div className="space-y-2">
+              <h4 className="text-sm font-medium">Recent Bookings</h4>
+              {recentBookings && recentBookings.length > 0 ? (
+                <ul className="space-y-1 text-xs text-muted-foreground">
+                  {recentBookings.map((booking) => (
+                    <li key={booking.id} className="flex justify-between">
+                      <span>{getMealName(booking.menuItemId)}</span>
+                      <span className="font-mono text-xs">{new Date(booking.bookingTime).toLocaleTimeString()}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-muted-foreground">No recent bookings.</p>
+              )}
+            </div>
+          </>
         )}
       </CardContent>
     </Card>
