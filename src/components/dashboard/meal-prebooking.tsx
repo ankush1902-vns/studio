@@ -14,6 +14,11 @@ import { cn } from "@/lib/utils";
 import { CalendarIcon, Clock, Utensils } from "lucide-react";
 import { format } from "date-fns";
 import { menuItems } from "@/lib/data";
+import { useAuth, useFirestore, useUser } from "@/firebase";
+import { collection } from "firebase/firestore";
+import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { initiateAnonymousSignIn } from "@/firebase/non-blocking-login";
+import { useEffect } from "react";
 
 const formSchema = z.object({
   meal: z.string({ required_error: "Please select a meal." }).min(1, "Please select a meal."),
@@ -23,6 +28,16 @@ const formSchema = z.object({
 
 export function MealPrebooking() {
   const { toast } = useToast();
+  const firestore = useFirestore();
+  const auth = useAuth();
+  const { user, isUserLoading } = useUser();
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+      initiateAnonymousSignIn(auth);
+    }
+  }, [user, isUserLoading, auth]);
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -32,7 +47,31 @@ export function MealPrebooking() {
   });
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    console.log(values);
+    if (!user) {
+      toast({
+        variant: "destructive",
+        title: "Authentication Error",
+        description: "You must be signed in to book a meal. Please wait a moment and try again.",
+      });
+      if (!isUserLoading) {
+        initiateAnonymousSignIn(auth);
+      }
+      return;
+    }
+
+    if (!firestore) return;
+
+    const bookingData = {
+      studentId: user.uid,
+      menuItemId: values.meal,
+      bookingTime: new Date().toISOString(),
+      pickupTime: new Date(`${format(values.date, "yyyy-MM-dd")}T${values.time.split(' ')[0]}:00`).toISOString(),
+      status: "booked",
+    };
+
+    const bookingsCol = collection(firestore, 'bookings');
+    addDocumentNonBlocking(bookingsCol, bookingData);
+    
     toast({
       title: "Meal Booked!",
       description: `Your ${menuItems.find(m => m.id === values.meal)?.name} is booked for ${format(values.date, "PPP")} at ${values.time}.`,
@@ -132,7 +171,7 @@ export function MealPrebooking() {
                 )}
               />
             </div>
-            <Button type="submit" className="w-full">Book My Meal</Button>
+            <Button type="submit" className="w-full" disabled={isUserLoading}>Book My Meal</Button>
           </form>
         </Form>
       </CardContent>
