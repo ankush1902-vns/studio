@@ -65,7 +65,7 @@ export function MealPrebooking() {
       studentId: user.uid,
       menuItemId: values.meal,
       bookingTime: new Date().toISOString(),
-      pickupTime: new Date(`${format(values.date, "yyyy-MM-dd")}T${values.time.split(' ')[0]}:00`).toISOString(),
+      pickupTime: new Date(`${format(values.date, "yyyy-MM-dd")}T${values.time}`).toISOString(),
       status: "booked",
     };
 
@@ -161,9 +161,9 @@ export function MealPrebooking() {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        <SelectItem value="12:00 PM">12:00 PM - 1:00 PM</SelectItem>
-                        <SelectItem value="1:00 PM">1:00 PM - 2:00 PM</SelectItem>
-                        <SelectItem value="7:00 PM">7:00 PM - 8:00 PM</SelectItem>
+                        <SelectItem value="12:00:00">12:00 PM - 1:00 PM</SelectItem>
+                        <SelectItem value="13:00:00">1:00 PM - 2:00 PM</SelectItem>
+                        <SelectItem value="19:00:00">7:00 PM - 8:00 PM</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
