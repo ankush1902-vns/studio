@@ -3,10 +3,10 @@
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Lightbulb, Loader2 } from 'lucide-react';
-import { useCollection, useFirestore } from '@/firebase';
-import { collection } from 'firebase/firestore';
+import { useCollection, useDoc, useFirestore, useUser } from '@/firebase';
+import { collection, doc } from 'firebase/firestore';
 import { useMemoFirebase } from '@/firebase/provider';
-import { useEffect, useState, useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { optimizeMeals } from '@/app/actions';
 import { menuItems } from '@/lib/data';
 import { Button } from '../ui/button';
@@ -21,15 +21,25 @@ type PredictionData = {
 
 export function DemandPrediction() {
   const firestore = useFirestore();
+  const { user, isUserLoading } = useUser();
   const { toast } = useToast();
   const [isPending, startTransition] = useTransition();
   const [predictionData, setPredictionData] = useState<PredictionData[] | null>(null);
 
+  const adminRoleRef = useMemoFirebase(
+    () => (firestore && user ? doc(firestore, 'roles_admin', user.uid) : null),
+    [firestore, user]
+  );
+  const { data: adminRole, isLoading: isAdminLoading } = useDoc(adminRoleRef);
+  const isAdmin = !!adminRole;
+
   const bookingsQuery = useMemoFirebase(
-    () => (firestore ? collection(firestore, 'bookings') : null),
-    [firestore]
+    () => (firestore && isAdmin ? collection(firestore, 'bookings') : null),
+    [firestore, isAdmin]
   );
   const { data: bookings, isLoading: bookingsLoading } = useCollection(bookingsQuery);
+  
+  const showLoading = isUserLoading || isAdminLoading || bookingsLoading;
 
   const handlePrediction = () => {
     if (!bookings) return;
@@ -83,13 +93,19 @@ export function DemandPrediction() {
         <CardDescription>Generate demand predictions based on historical data.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <Button onClick={handlePrediction} disabled={isPending || bookingsLoading}>
+        <Button onClick={handlePrediction} disabled={isPending || showLoading || !isAdmin}>
             {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
             Generate Todays Prediction
         </Button>
+        
+        {!isAdmin && !showLoading && (
+            <p className="text-xs text-center text-muted-foreground">
+                You must be an admin to generate predictions.
+            </p>
+        )}
 
         <div className="h-[120px]">
-          {isPending || bookingsLoading ? (
+          {isPending || showLoading ? (
             <div className="flex h-full items-center justify-around px-4">
               <Skeleton className="h-20 w-8" />
               <Skeleton className="h-16 w-8" />
@@ -112,7 +128,7 @@ export function DemandPrediction() {
             </ResponsiveContainer>
           ) : (
              <div className="flex items-center justify-center h-full">
-                <p className="text-sm text-muted-foreground">Click generate to see predictions.</p>
+                <p className="text-sm text-muted-foreground">{isAdmin ? 'Click generate to see predictions.' : ''}</p>
              </div>
           )}
         </div>
