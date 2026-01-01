@@ -83,19 +83,17 @@ service cloud.firestore {
 
     /**
      * @description Manages admin role assignments. Existence of a document grants admin access.
-     *              This collection is locked down to prevent modification from client-side code,
-     *              even by other admins, as a security precaution. Roles should be managed
-     *              server-side or via the Firebase Console.
+     *              This collection is locked down to prevent client-side modification.
+     *              `get` is allowed for an owner to check their own role. `list` is only for admins.
      * @path /roles_admin/{uid}
-     * @allow (get) An admin wants to check if another user is an admin.
-     * @deny (create) An admin attempts to grant another user admin privileges from the app.
-     * @principle Prevents client-side privilege escalation.
+     * @allow (get) A user checks if they have an admin role.
+     * @deny (list) A non-admin user tries to see all other admins.
+     * @principle Prevents client-side privilege escalation and data leakage.
      */
     match /roles_admin/{uid} {
-      allow get, list: if isAdmin();
-      allow create: if false;
-      allow update: if false;
-      allow delete: if false;
+      allow get: if isSignedIn() && isOwner(uid);
+      allow list: if isAdmin();
+      allow create, update, delete: if false; // Roles managed server-side/console
     }
 
     // --------------------------------------------------------------------
