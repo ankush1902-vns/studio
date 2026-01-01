@@ -1,41 +1,120 @@
 'use client';
 
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Lightbulb } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Lightbulb, Loader2 } from 'lucide-react';
+import { useCollection, useFirestore } from '@/firebase';
+import { collection } from 'firebase/firestore';
+import { useMemoFirebase } from '@/firebase/provider';
+import { useEffect, useState, useTransition } from 'react';
+import { optimizeMeals } from '@/app/actions';
+import { menuItems } from '@/lib/data';
+import { Button } from '../ui/button';
+import { useToast } from '@/hooks/use-toast';
+import { Skeleton } from '../ui/skeleton';
 
-const data = [
-  { name: 'Pasta', predicted: 65, historical: 55 },
-  { name: 'Curry', predicted: 45, historical: 40 },
-  { name: 'Salad', predicted: 30, historical: 25 },
-  { name: 'Burger', predicted: 75, historical: 70 },
-];
+
+type PredictionData = {
+    name: string;
+    predicted: number;
+}
 
 export function DemandPrediction() {
+  const firestore = useFirestore();
+  const { toast } = useToast();
+  const [isPending, startTransition] = useTransition();
+  const [predictionData, setPredictionData] = useState<PredictionData[] | null>(null);
+
+  const bookingsQuery = useMemoFirebase(
+    () => (firestore ? collection(firestore, 'bookings') : null),
+    [firestore]
+  );
+  const { data: bookings, isLoading: bookingsLoading } = useCollection(bookingsQuery);
+
+  const handlePrediction = () => {
+    if (!bookings) return;
+
+    startTransition(async () => {
+        try {
+            const historicalMealData = bookings.reduce((acc, booking) => {
+                const mealName = menuItems.find(mi => mi.id === booking.menuItemId)?.name || 'Unknown Meal';
+                const date = new Date(booking.bookingTime).toLocaleDateString();
+                const key = `${date} - ${mealName}`;
+                acc[key] = (acc[key] || 0) + 1;
+                return acc;
+            }, {} as Record<string, number>);
+            
+            const historicalDataString = Object.entries(historicalMealData).map(([key, count]) => `${key}: ${count}`).join('\n');
+            const currentMenuString = menuItems.map(mi => mi.name).join(', ');
+
+            const result = await optimizeMeals({
+                historicalMealData: historicalDataString || "No historical data available.",
+                currentMenu: currentMenuString,
+                date: new Date().toISOString().split('T')[0],
+            });
+
+            // A bit of parsing to get it into chart format. This could be improved with a better AI output structure.
+            const parsedPredictions = result.optimizedQuantities.split(',').map(p => {
+                const [name, quantity] = p.trim().split(':');
+                return { name: name.trim(), predicted: parseInt(quantity, 10) || 0 };
+            });
+            setPredictionData(parsedPredictions);
+
+        } catch (error) {
+            console.error(error);
+            toast({
+                variant: 'destructive',
+                title: 'Prediction Failed',
+                description: 'Could not generate demand predictions.'
+            })
+        }
+    });
+  }
+
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium">
-          Predicted Demand
-        </CardTitle>
-        <Lightbulb className="h-4 w-4 text-muted-foreground" />
+      <CardHeader>
+        <div className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardTitle className="text-sm font-medium">
+            AI Demand Prediction
+          </CardTitle>
+          <Lightbulb className="h-4 w-4 text-muted-foreground" />
+        </div>
+        <CardDescription>Generate demand predictions based on historical data.</CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex flex-col gap-4">
+        <Button onClick={handlePrediction} disabled={isPending || bookingsLoading}>
+            {isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            Generate Todays Prediction
+        </Button>
+
         <div className="h-[120px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-              <XAxis dataKey="name" stroke="#888888" fontSize={12} tickLine={false} axisLine={false}/>
-              <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false}/>
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: 'hsl(var(--background))',
-                  borderColor: 'hsl(var(--border))',
-                }}
-              />
-              <Bar dataKey="predicted" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="historical" fill="hsl(var(--secondary))" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+          {isPending || bookingsLoading ? (
+            <div className="flex h-full items-center justify-around px-4">
+              <Skeleton className="h-20 w-8" />
+              <Skeleton className="h-16 w-8" />
+              <Skeleton className="h-12 w-8" />
+              <Skeleton className="h-20 w-8" />
+            </div>
+          ) : predictionData ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={predictionData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                <XAxis dataKey="name" stroke="#888888" fontSize={12} tickLine={false} axisLine={false}/>
+                <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false}/>
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: 'hsl(var(--background))',
+                    borderColor: 'hsl(var(--border))',
+                  }}
+                />
+                <Bar dataKey="predicted" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+             <div className="flex items-center justify-center h-full">
+                <p className="text-sm text-muted-foreground">Click generate to see predictions.</p>
+             </div>
+          )}
         </div>
       </CardContent>
     </Card>
