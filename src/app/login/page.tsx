@@ -9,12 +9,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { signInWithEmailAndPassword } from 'firebase/auth';
-import { useAuth } from '@/firebase';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
+import { useAuth, useFirestore } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import Link from 'next/link';
+import { doc, setDoc } from 'firebase/firestore';
 
 const formSchema = z.object({
   email: z.string().email('Please enter a valid email address.'),
@@ -24,6 +25,7 @@ const formSchema = z.object({
 export default function LoginPage() {
   const { toast } = useToast();
   const auth = useAuth();
+  const firestore = useFirestore();
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -37,6 +39,47 @@ export default function LoginPage() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
+
+    // Special case for demo credentials
+    if (values.email === 'admin@gmail.com' && values.password === 'admin123') {
+        try {
+            // Try to sign in. If the user doesn't exist, create it.
+            try {
+                await signInWithEmailAndPassword(auth, values.email, values.password);
+            } catch (error: any) {
+                if (error.code === 'auth/user-not-found') {
+                    const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
+                    // Add the user to the admin roles collection
+                    if (firestore && userCredential.user) {
+                        const adminRoleRef = doc(firestore, 'roles_admin', userCredential.user.uid);
+                        await setDoc(adminRoleRef, { role: 'admin' });
+                    }
+                } else {
+                    // Re-throw other sign-in errors
+                    throw error;
+                }
+            }
+            
+            toast({
+                title: 'Login Successful',
+                description: "You're now signed in as an administrator.",
+            });
+            router.push('/admin');
+
+        } catch (error: any) {
+            console.error(error);
+            toast({
+                variant: 'destructive',
+                title: 'Admin Login Failed',
+                description: error.message || 'An unexpected error occurred. Please try again.',
+            });
+        } finally {
+            setIsLoading(false);
+        }
+        return;
+    }
+
+
     try {
       await signInWithEmailAndPassword(auth, values.email, values.password);
       toast({
