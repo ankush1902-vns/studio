@@ -1,3 +1,28 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "pasta-salad",
+      "description": "A vibrant and fresh pasta salad.",
+      "imageUrl": "https://images.unsplash.com/photo-1645296809929-3454eaf45d9d?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxwYXN0YSUyMHNhbGFkfGVufDB8fHx8MTc2NzI1MDA0MHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "pasta salad"
+    },
+    {
+      "id": "chicken-curry",
+      "description": "Spicy and aromatic chicken curry.",
+      "imageUrl": "https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxjaGlja2VuJTIwY3Vycnl8ZW58MHx8fHwxNzY3MTY0NDgzfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "chicken curry"
+    },
+    {
+      "id": "veggie-burger",
+      "description": "A delicious and hearty veggie burger.",
+      "imageUrl": "https://images.unsplash.com/photo-1525059696034-4967a8e1dca2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHx2ZWdnaWUlMjBidXJnZXJ8ZW58MHx8fHwxNzY3MTUyOTM1fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "veggie burger"
+    },
+    {
+      "id": "fruit-bowl",
+      "description": "A refreshing bowl of mixed fruits.",
+      "imageUrl": "https://images.unsplash.com/photo-1545135933-53630a9f3537?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxmcnVpdCUyMGJvd2x8ZW58MHx8fHwxNzY3MjUwMDM5fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "fruit bowl"
+    }
+  ]
 }
