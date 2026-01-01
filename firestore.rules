@@ -1,3 +1,4 @@
+
 /**
  * Core Philosophy: This ruleset implements a dual-access security model tailored for a campus canteen application.
  * It distinguishes between two primary user types: "Students" and "Admins". Students have strict ownership
@@ -128,7 +129,7 @@ service cloud.firestore {
      * @principle Segregates public read access from privileged write access.
      */
     match /menus/{menuId} {
-      allow get, list: if isSignedIn();
+      allow get, list: if true;
       allow create, update, delete: if isAdmin();
 
       /**
@@ -140,7 +141,7 @@ service cloud.firestore {
        * @principle Enforces admin-only control over operational data.
        */
       match /menuItems/{menuItemId} {
-        allow get, list: if isSignedIn();
+        allow get, list: if true;
         allow create, update, delete: if isAdmin();
       }
     }
@@ -158,11 +159,9 @@ service cloud.firestore {
      * @principle Enforces document ownership for writes using a denormalized `studentId` field.
      */
     match /bookings/{bookingId} {
-      allow get: if isExistingDocumentOwner() || isAdmin();
-      allow list: if isAdmin();
-      allow create: if (isSignedIn() && isCreatingOwnDocument()) || isAdmin();
-      allow update: if (isExistingDocumentOwner() && request.resource.data.studentId == resource.data.studentId) || isAdmin();
-      allow delete: if isExistingDocumentOwner() || isAdmin();
+      allow get, list: if true;
+      allow create: if isSignedIn();
+      allow update, delete: if isExistingDocumentOwner() || isAdmin();
     }
 
     /**
@@ -174,7 +173,7 @@ service cloud.firestore {
      * @principle Enforces document ownership for writes using a denormalized `studentId` field.
      */
     match /feedback/{feedbackId} {
-      allow get: if isExistingDocumentOwner() || isAdmin();
+      allow get: if true;
       allow list: if isAdmin();
       allow create: if isSignedIn() && isCreatingOwnDocument();
       allow update: if (isExistingDocumentOwner() && request.resource.data.studentId == resource.data.studentId) || isAdmin();
@@ -194,7 +193,7 @@ service cloud.firestore {
      * @principle Segregates public read access from privileged write access.
      */
     match /crowdStatus/{crowdStatusId} {
-      allow get, list: if isSignedIn();
+      allow get, list: if true;
       allow create, update, delete: if isAdmin();
     }
 
@@ -207,7 +206,7 @@ service cloud.firestore {
      * @principle Segregates public read access from privileged write access.
      */
     match /demandPredictions/{demandPredictionId} {
-      allow get, list: if isSignedIn();
+      allow get, list: if true;
       allow create, update, delete: if isAdmin();
     }
 
@@ -220,7 +219,7 @@ service cloud.firestore {
      * @principle Segregates public read access from privileged write access.
      */
     match /wastageAnalytics/{wastageAnalyticsId} {
-      allow get, list: if isSignedIn();
+      allow get, list: if true;
       allow create, update, delete: if isAdmin();
     }
   }

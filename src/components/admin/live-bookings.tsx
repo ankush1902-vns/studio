@@ -1,38 +1,31 @@
+
 'use client';
 
-import { useCollection, useDoc, useFirestore, useUser } from '@/firebase';
+import { useCollection, useFirestore } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Utensils } from 'lucide-react';
-import { collection, doc, query, orderBy, limit } from 'firebase/firestore';
+import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { useMemoFirebase } from '@/firebase/provider';
 import { Skeleton } from '@/components/ui/skeleton';
 import { menuItems } from '@/lib/data';
 
 export function LiveBookings() {
   const firestore = useFirestore();
-  const { user, isUserLoading } = useUser();
-
-  const adminRoleRef = useMemoFirebase(
-    () => (firestore && user ? doc(firestore, 'roles_admin', user.uid) : null),
-    [firestore, user]
-  );
-  const { data: adminRole, isLoading: isAdminLoading } = useDoc(adminRoleRef);
-  const isAdmin = !!adminRole;
 
   const bookingsQuery = useMemoFirebase(
-    () => (firestore && isAdmin ? collection(firestore, 'bookings') : null),
-    [firestore, isAdmin]
+    () => (firestore ? collection(firestore, 'bookings') : null),
+    [firestore]
   );
   const { data: bookings, isLoading: isBookingsLoading } = useCollection(bookingsQuery);
 
   const recentBookingsQuery = useMemoFirebase(
-    () => (firestore && isAdmin ? query(collection(firestore, 'bookings'), orderBy('bookingTime', 'desc'), limit(5)) : null),
-    [firestore, isAdmin]
+    () => (firestore ? query(collection(firestore, 'bookings'), orderBy('bookingTime', 'desc'), limit(5)) : null),
+    [firestore]
   );
   const { data: recentBookings, isLoading: isRecentBookingsLoading } = useCollection(recentBookingsQuery);
 
-  const showLoadingState = isUserLoading || isAdminLoading || isBookingsLoading || isRecentBookingsLoading;
-  const canShowData = !showLoadingState && user && isAdmin;
+  const showLoadingState = isBookingsLoading || isRecentBookingsLoading;
+  const canShowData = !showLoadingState;
 
   const getMealName = (menuItemId: string) => {
     return menuItems.find(item => item.id === menuItemId)?.name || 'Unknown Meal';
@@ -51,16 +44,6 @@ export function LiveBookings() {
         {showLoadingState && <Skeleton className="h-8 w-1/4" />}
         {canShowData && <div className="text-3xl font-bold">{bookings?.length ?? 0}</div>}
         
-        {!user && !isUserLoading && (
-           <p className="text-xs text-muted-foreground">
-             Please log in to view bookings.
-           </p>
-        )}
-        {user && !isAdmin && !isAdminLoading && (
-           <p className="text-xs text-muted-foreground">
-             You do not have permission to view bookings.
-           </p>
-        )}
         
         {canShowData && (
           <div className="space-y-2">
