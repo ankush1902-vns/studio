@@ -47,7 +47,7 @@ export default function LoginPage() {
             try {
                 await signInWithEmailAndPassword(auth, values.email, values.password);
             } catch (error: any) {
-                if (error.code === 'auth/user-not-found') {
+                if (error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
                     const userCredential = await createUserWithEmailAndPassword(auth, values.email, values.password);
                     // Add the user to the admin roles collection
                     if (firestore && userCredential.user) {
