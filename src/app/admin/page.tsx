@@ -54,7 +54,7 @@ export default function AdminDashboard() {
   }
 
   // Only render the dashboard if the user is an admin
-  if (isAdmin) {
+  if (user && isAdmin) {
     return (
       <div className="flex min-h-screen w-full flex-col">
         <Header />
