@@ -1,6 +1,6 @@
 'use client';
 
-import { useCollection, useFirestore } from '@/firebase';
+import { useCollection, useFirestore, useUser } from '@/firebase';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Utensils } from 'lucide-react';
 import { collection } from 'firebase/firestore';
@@ -9,11 +9,15 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export function LiveBookings() {
   const firestore = useFirestore();
+  const { user, isUserLoading } = useUser();
+
   const bookingsQuery = useMemoFirebase(
-    () => (firestore ? collection(firestore, 'bookings') : null),
-    [firestore]
+    () => (firestore && user ? collection(firestore, 'bookings') : null),
+    [firestore, user]
   );
   const { data: bookings, isLoading } = useCollection(bookingsQuery);
+
+  const showLoadingState = isUserLoading || isLoading;
 
   return (
     <Card>
@@ -22,7 +26,7 @@ export function LiveBookings() {
         <Utensils className="h-4 w-4 text-muted-foreground" />
       </CardHeader>
       <CardContent>
-        {isLoading ? (
+        {showLoadingState ? (
           <Skeleton className="h-8 w-1/4" />
         ) : (
           <div className="text-2xl font-bold">{bookings?.length ?? 0}</div>
