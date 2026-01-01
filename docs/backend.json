@@ -1,0 +1,425 @@
+{
+  "entities": {
+    "Student": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Student",
+      "type": "object",
+      "description": "Represents a student using the app.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the student."
+        },
+        "name": {
+          "type": "string",
+          "description": "The student's full name."
+        },
+        "email": {
+          "type": "string",
+          "description": "The student's email address.",
+          "format": "email"
+        },
+        "dietaryPreferences": {
+          "type": "string",
+          "description": "Student's dietary preferences or restrictions (e.g., vegetarian, vegan, allergies)."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email"
+      ]
+    },
+    "Menu": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Menu",
+      "type": "object",
+      "description": "Represents the canteen menu for a specific day.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the menu."
+        },
+        "date": {
+          "type": "string",
+          "description": "The date for which the menu is valid.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "date"
+      ]
+    },
+    "MenuItem": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "MenuItem",
+      "type": "object",
+      "description": "Represents an item on the menu.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the menu item."
+        },
+        "menuId": {
+          "type": "string",
+          "description": "Reference to Menu. (Relationship: Menu 1:N MenuItem)"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the menu item (e.g., Chicken Curry)."
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description of the menu item."
+        },
+        "ingredients": {
+          "type": "string",
+          "description": "A comma separated list of ingredients."
+        },
+        "nutritionalInfo": {
+          "type": "string",
+          "description": "Nutritional information for the menu item (e.g., calories, protein, carbs)."
+        },
+        "availableQuantity": {
+          "type": "number",
+          "description": "The number of units of this item currently available."
+        }
+      },
+      "required": [
+        "id",
+        "menuId",
+        "name"
+      ]
+    },
+    "Booking": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Booking",
+      "type": "object",
+      "description": "Represents a meal booking made by a student.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the booking."
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Reference to Student. (Relationship: Student 1:N Booking)"
+        },
+        "menuItemId": {
+          "type": "string",
+          "description": "Reference to MenuItem. (Relationship: MenuItem 1:N Booking)"
+        },
+        "bookingTime": {
+          "type": "string",
+          "description": "The date and time the booking was made.",
+          "format": "date-time"
+        },
+        "pickupTime": {
+          "type": "string",
+          "description": "The date and time the student intends to pick up the meal.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "The status of the booking (e.g., booked, confirmed, picked up, cancelled)."
+        }
+      },
+      "required": [
+        "id",
+        "studentId",
+        "menuItemId",
+        "bookingTime",
+        "pickupTime",
+        "status"
+      ]
+    },
+    "Feedback": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Feedback",
+      "type": "object",
+      "description": "Represents feedback given by a student on a menu item or service.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the feedback entry."
+        },
+        "studentId": {
+          "type": "string",
+          "description": "Reference to Student. (Relationship: Student 1:N Feedback)"
+        },
+        "menuItemId": {
+          "type": "string",
+          "description": "Reference to MenuItem. (Relationship: MenuItem 1:N Feedback)"
+        },
+        "rating": {
+          "type": "number",
+          "description": "The rating given by the student (e.g., 1-5 stars)."
+        },
+        "comment": {
+          "type": "string",
+          "description": "The student's comments on the meal or service."
+        },
+        "feedbackTime": {
+          "type": "string",
+          "description": "The date and time the feedback was submitted.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "studentId",
+        "menuItemId",
+        "rating",
+        "feedbackTime"
+      ]
+    },
+    "CrowdStatus": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "CrowdStatus",
+      "type": "object",
+      "description": "Represents the crowd level in the canteen at a given time.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the crowd status entry."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "The date and time the crowd status was recorded.",
+          "format": "date-time"
+        },
+        "level": {
+          "type": "string",
+          "description": "The crowd level (e.g., low, medium, high)."
+        }
+      },
+      "required": [
+        "id",
+        "timestamp",
+        "level"
+      ]
+    },
+    "DemandPrediction": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "DemandPrediction",
+      "type": "object",
+      "description": "Represents a prediction of demand for a specific menu item.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the demand prediction."
+        },
+        "menuItemId": {
+          "type": "string",
+          "description": "Reference to MenuItem. (Relationship: MenuItem 1:N DemandPrediction)"
+        },
+        "predictionTime": {
+          "type": "string",
+          "description": "The date and time the prediction was made.",
+          "format": "date-time"
+        },
+        "predictedQuantity": {
+          "type": "number",
+          "description": "The predicted quantity of the menu item that will be ordered."
+        }
+      },
+      "required": [
+        "id",
+        "menuItemId",
+        "predictionTime",
+        "predictedQuantity"
+      ]
+    },
+    "WastageAnalytics": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "WastageAnalytics",
+      "type": "object",
+      "description": "Represents the data for food wastage analytics.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the wastage analytics data."
+        },
+        "menuItemId": {
+          "type": "string",
+          "description": "Reference to MenuItem. (Relationship: MenuItem 1:N WastageAnalytics)"
+        },
+        "date": {
+          "type": "string",
+          "description": "The date for which the wastage data is recorded.",
+          "format": "date-time"
+        },
+        "wastageQuantity": {
+          "type": "number",
+          "description": "The quantity of the menu item that was wasted."
+        }
+      },
+      "required": [
+        "id",
+        "menuItemId",
+        "date",
+        "wastageQuantity"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/students/{studentId}",
+        "definition": {
+          "entityName": "Student",
+          "schema": {
+            "$ref": "#/backend/entities/Student"
+          },
+          "description": "Stores student profiles. Uses path-based ownership for data privacy.",
+          "params": [
+            {
+              "name": "studentId",
+              "description": "The unique identifier of the student."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/menus/{menuId}",
+        "definition": {
+          "entityName": "Menu",
+          "schema": {
+            "$ref": "#/backend/entities/Menu"
+          },
+          "description": "Stores daily menu information.",
+          "params": [
+            {
+              "name": "menuId",
+              "description": "The unique identifier of the menu."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/menus/{menuId}/menuItems/{menuItemId}",
+        "definition": {
+          "entityName": "MenuItem",
+          "schema": {
+            "$ref": "#/backend/entities/MenuItem"
+          },
+          "description": "Stores the individual menu items available on a particular day.",
+          "params": [
+            {
+              "name": "menuId",
+              "description": "The unique identifier of the menu."
+            },
+            {
+              "name": "menuItemId",
+              "description": "The unique identifier of the menu item."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/bookings/{bookingId}",
+        "definition": {
+          "entityName": "Booking",
+          "schema": {
+            "$ref": "#/backend/entities/Booking"
+          },
+          "description": "Stores meal booking information. Includes denormalized 'studentId' and 'menuItemId' for authorization independence.",
+          "params": [
+            {
+              "name": "bookingId",
+              "description": "The unique identifier of the booking."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/feedback/{feedbackId}",
+        "definition": {
+          "entityName": "Feedback",
+          "schema": {
+            "$ref": "#/backend/entities/Feedback"
+          },
+          "description": "Stores student feedback on menu items. Includes denormalized 'studentId' and 'menuItemId' for authorization independence.",
+          "params": [
+            {
+              "name": "feedbackId",
+              "description": "The unique identifier of the feedback entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/crowdStatus/{crowdStatusId}",
+        "definition": {
+          "entityName": "CrowdStatus",
+          "schema": {
+            "$ref": "#/backend/entities/CrowdStatus"
+          },
+          "description": "Stores crowd status levels in the canteen.",
+          "params": [
+            {
+              "name": "crowdStatusId",
+              "description": "The unique identifier of the crowd status entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/demandPredictions/{demandPredictionId}",
+        "definition": {
+          "entityName": "DemandPrediction",
+          "schema": {
+            "$ref": "#/backend/entities/DemandPrediction"
+          },
+          "description": "Stores predictions of demand for menu items.",
+          "params": [
+            {
+              "name": "demandPredictionId",
+              "description": "The unique identifier for the demand prediction."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/wastageAnalytics/{wastageAnalyticsId}",
+        "definition": {
+          "entityName": "WastageAnalytics",
+          "schema": {
+            "$ref": "#/backend/entities/WastageAnalytics"
+          },
+          "description": "Stores wastage analytics data for menu items.",
+          "params": [
+            {
+              "name": "wastageAnalyticsId",
+              "description": "The unique identifier for the wastage analytics data."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles_admin/{uid}",
+        "definition": {
+          "entityName": "roles_admin",
+          "schema": {
+            "$ref": "#/backend/entities/Student"
+          },
+          "description": "Collection to store admin users. Existence of document grants admin privileges. Content is irrelevant.",
+          "params": [
+            {
+              "name": "uid",
+              "description": "The unique identifier of the admin user."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "This Firestore structure prioritizes authorization independence and efficient data retrieval for the Campus Cuisine Connect application. It's designed to support key features like meal pre-booking, live menu display, crowd status monitoring, feedback collection, personalized meal suggestions, and waste reduction.\n\n**Authorization Independence and QAPs:**\n\n*   **Students Collection (`/students/{studentId}`):** Student data is stored with path-based ownership. Security rules can easily validate `request.auth.uid == studentId`.\n*   **Menus and Menu Items:** Menus are stored in the `/menus/{menuId}` collection. Menu items are stored as subcollections `/menus/{menuId}/menuItems/{menuItemId}`. There is no need to denormalize data. The structure is efficient for querying menu items for a specific menu.\n*   **Bookings:** Bookings are stored under `/bookings/{bookingId}`. While bookings are associated with students and menu items, denormalizing studentId and menuItemId inside the booking document enables efficient querying and rule creation without needing `get()` calls. Security rules can validate that only the student who created the booking (or an admin) can modify/delete it.\n*   **Feedback:** Feedback is stored under `/feedback/{feedbackId}`. Denormalizing studentId and menuItemId allows for easy querying of feedback given by a specific student or for a specific menu item.  Security rules can validate that only the student who created the feedback (or an admin) can modify/delete it.\n*   **Crowd Status:** Crowd status is stored under `/crowdStatus/{crowdStatusId}`. This is a global collection accessible to all authenticated users. Admin roles could be required to write.  Rules must be constructed to only allow authenticated reads.\n*   **Demand Prediction:** Demand predictions are stored under `/demandPredictions/{demandPredictionId}`. These are associated with menu items.  Admin roles should be required for write access, and authenticated reads should be allowed.\n*   **Wastage Analytics:** Wastage analytics are stored under `/wastageAnalytics/{wastageAnalyticsId}`. These are associated with menu items and record wastage data. Admin roles should be required for write access, and authenticated reads should be allowed.\n*   **Admin Roles:** Admin users are managed using the `/roles_admin/{uid}` collection. The existence of a document in this collection grants admin privileges.\n\n**Denormalization Strategy:**\nThe primary denormalization involves copying `studentId` and `menuItemId` into the `bookings` and `feedback` collections. This eliminates the need for `get()` calls to the `students` or `menuItems` collections within security rules, thus ensuring Authorization Independence and allowing atomic operations.\n\n**DBAC (Database-Based Access Control):**\nThe use of `/roles_admin/{uid}` provides a simple and secure way to manage admin roles directly within the database. This eliminates the need for custom claims and simplifies the authorization process.\n\n**Security Rules:**\n\nThe structure is designed to result in clear and maintainable security rules. Path-based ownership is used where applicable (`/students/{studentId}`). The membership map (`members` field if collaborative documents were present) pattern would be used if collaborative features were added in the future.\n\n**Scalability and Debuggability:**\nThe denormalized data allows for efficient querying and avoids complex rule structures that could impact performance. The clear separation of concerns and the use of consistent naming conventions make the structure easy to understand and debug."
+  }
+}

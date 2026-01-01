@@ -1,0 +1,229 @@
+/**
+ * Core Philosophy: This ruleset implements a dual-access security model tailored for a campus canteen application.
+ * It distinguishes between two primary user types: "Students" and "Admins". Students have strict ownership
+ * over their personal data (profiles, bookings, feedback), while Admins have privileged access to manage
+ * global, operational, and analytical data (menus, crowd status, predictions, etc.).
+ *
+ * Data Structure: The data is organized into a mix of user-owned and globally-managed collections.
+ * - User-specific data like /students/{studentId} uses path-based ownership.
+ * - Transactional data like /bookings and /feedback use a denormalized `studentId` field to enforce ownership.
+ * - Global data like /menus and analytical collections are stored at the top level.
+ * - Admin roles are managed via a dedicated /roles_admin/{uid} collection, where the existence of a document
+ *   grants admin privileges.
+ *
+ * Key Security Decisions:
+ * - Default Deny: All access is denied unless explicitly granted.
+ * - User Privacy: Students can only access their own data. Listing other users' data is forbidden.
+ * - Admin Supremacy: Users with an admin role have read and write access to most collections for management.
+ *   However, the admin role collection itself is write-protected to prevent client-side modifications.
+ * - Signed-In Access: Most public-read data (like menus) still requires users to be authenticated, preventing
+ *   anonymous data scraping.
+ * - List Operation Security: Listing documents in collections containing private user data (e.g., /bookings)
+ *   is restricted to admins to prevent data leakage.
+ *
+ * Denormalization for Authorization: To ensure fast and secure authorization checks, ownership data is denormalized.
+ * For example, each document in the /bookings collection contains a `studentId` field. This allows security rules
+ * to verify ownership with a simple field check (`resource.data.studentId == request.auth.uid`) without needing
+ * slow and costly `get()` calls to other documents.
+ *
+ * Structural Segregation: The ruleset segregates data by function and sensitivity. Private student data is
+ * distinct from public menu data and admin-only analytical data, allowing for clear, collection-specific rules.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --------------------------------------------------------------------
+    // Helper Functions
+    // --------------------------------------------------------------------
+
+    /**
+     * Checks if the user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * Checks if the user has an admin role by verifying the existence
+     * of their UID in the roles_admin collection.
+     */
+    function isAdmin() {
+      return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+    }
+
+    /**
+     * Checks if the authenticated user's UID matches the document ID in the path.
+     * Used for path-based ownership models like /students/{studentId}.
+     */
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    /**
+     * For create operations, validates that the incoming document's ownership field
+     * (studentId) matches the authenticated user's UID.
+     */
+    function isCreatingOwnDocument() {
+      return request.resource.data.studentId == request.auth.uid;
+    }
+
+    /**
+     * For update/delete operations, validates that the existing document's
+     * ownership field (studentId) matches the authenticated user's UID and
+     * that the document actually exists.
+     */
+    function isExistingDocumentOwner() {
+      return resource != null && resource.data.studentId == request.auth.uid;
+    }
+
+    // --------------------------------------------------------------------
+    // Admin & Roles
+    // --------------------------------------------------------------------
+
+    /**
+     * @description Manages admin role assignments. Existence of a document grants admin access.
+     *              This collection is locked down to prevent modification from client-side code,
+     *              even by other admins, as a security precaution. Roles should be managed
+     *              server-side or via the Firebase Console.
+     * @path /roles_admin/{uid}
+     * @allow (get) An admin wants to check if another user is an admin.
+     * @deny (create) An admin attempts to grant another user admin privileges from the app.
+     * @principle Prevents client-side privilege escalation.
+     */
+    match /roles_admin/{uid} {
+      allow get, list: if isAdmin();
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // --------------------------------------------------------------------
+    // Student Data
+    // --------------------------------------------------------------------
+
+    /**
+     * @description Stores student profile information.
+     * @path /students/{studentId}
+     * @allow (create) A new student signs up and creates their own profile document.
+     * @deny (get) A student attempts to read another student's profile data.
+     * @principle Restricts access to a user's own data tree using path-based ownership.
+     */
+    match /students/{studentId} {
+      allow get: if isOwner(studentId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(studentId) && request.resource.data.id == studentId;
+      allow update: if (isOwner(studentId) && resource != null && request.resource.data.id == resource.data.id) || isAdmin();
+      allow delete: if (isOwner(studentId) && resource != null) || isAdmin();
+    }
+
+    // --------------------------------------------------------------------
+    // Canteen & Menu Data
+    // --------------------------------------------------------------------
+
+    /**
+     * @description Stores daily menu information. Readable by any signed-in user, but only
+     *              writeable by admins.
+     * @path /menus/{menuId}
+     * @allow (list) Any authenticated student lists the available menus.
+     * @deny (create) A non-admin user tries to create a new menu.
+     * @principle Segregates public read access from privileged write access.
+     */
+    match /menus/{menuId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+
+      /**
+       * @description Stores individual items for a specific menu. Inherits the read access
+       *              of its parent menu, but writes are restricted to admins.
+       * @path /menus/{menuId}/menuItems/{menuItemId}
+       * @allow (get) An authenticated student views the details of a menu item.
+       * @deny (update) A non-admin user tries to change the price of a menu item.
+       * @principle Enforces admin-only control over operational data.
+       */
+      match /menuItems/{menuItemId} {
+        allow get, list: if isSignedIn();
+        allow create, update, delete: if isAdmin();
+      }
+    }
+
+    // --------------------------------------------------------------------
+    // User-Generated Content
+    // --------------------------------------------------------------------
+
+    /**
+     * @description Stores student meal bookings. Each booking document contains a `studentId`
+     *              field to enforce ownership.
+     * @path /bookings/{bookingId}
+     * @allow (create) An authenticated student creates a booking for themselves.
+     * @deny (get) A student tries to view another student's booking.
+     * @principle Enforces document ownership for writes using a denormalized `studentId` field.
+     */
+    match /bookings/{bookingId} {
+      allow get: if isExistingDocumentOwner() || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isCreatingOwnDocument();
+      allow update: if (isExistingDocumentOwner() && request.resource.data.studentId == resource.data.studentId) || isAdmin();
+      allow delete: if isExistingDocumentOwner() || isAdmin();
+    }
+
+    /**
+     * @description Stores student feedback. Each feedback document contains a `studentId`
+     *              field to enforce ownership.
+     * @path /feedback/{feedbackId}
+     * @allow (create) An authenticated student submits feedback for a meal.
+     * @deny (delete) A student tries to delete feedback left by another student.
+     * @principle Enforces document ownership for writes using a denormalized `studentId` field.
+     */
+    match /feedback/{feedbackId} {
+      allow get: if isExistingDocumentOwner() || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isCreatingOwnDocument();
+      allow update: if (isExistingDocumentOwner() && request.resource.data.studentId == resource.data.studentId) || isAdmin();
+      allow delete: if isExistingDocumentOwner() || isAdmin();
+    }
+
+    // --------------------------------------------------------------------
+    // Analytics & Operational Data (Admin Write, Signed-in Read)
+    // --------------------------------------------------------------------
+
+    /**
+     * @description Stores real-time crowd levels in the canteen. Readable by all students,
+     *              but only writeable by admins or a trusted server process.
+     * @path /crowdStatus/{crowdStatusId}
+     * @allow (get) An authenticated student checks the current crowd level.
+     * @deny (create) A student attempts to update the crowd status.
+     * @principle Segregates public read access from privileged write access.
+     */
+    match /crowdStatus/{crowdStatusId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    /**
+     * @description Stores predictions for meal demand. Readable by all students to see popular items,
+     *              but only writeable by admins or a trusted server process.
+     * @path /demandPredictions/{demandPredictionId}
+     * @allow (list) An authenticated student views demand predictions.
+     * @deny (create) A student attempts to create a new demand prediction.
+     * @principle Segregates public read access from privileged write access.
+     */
+    match /demandPredictions/{demandPredictionId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    /**
+     * @description Stores food wastage data for analysis. This is considered sensitive operational
+     *              data, readable by students but only writeable by admins.
+     * @path /wastageAnalytics/{wastageAnalyticsId}
+     * @allow (get) An authenticated student views wastage analytics.
+     * @deny (update) A student attempts to alter historical wastage data.
+     * @principle Segregates public read access from privileged write access.
+     */
+    match /wastageAnalytics/{wastageAnalyticsId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+  }
+}
