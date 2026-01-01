@@ -220,7 +220,7 @@ service cloud.firestore {
      */
     match /wastageAnalytics/{wastageAnalyticsId} {
       allow get, list: if true;
-      allow create, update, delete: if isAdmin();
+      allow create, update, delete: if isSignedIn();
     }
   }
 }
