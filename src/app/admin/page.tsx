@@ -1,10 +1,10 @@
-
 'use client';
 
 import { Header } from '@/components/layout/header';
 import { LiveBookings } from '@/components/admin/live-bookings';
 import { DemandPrediction } from '@/components/admin/demand-prediction';
 import { WastageAnalytics } from '@/components/admin/wastage-analytics';
+import { AddWastageForm } from '@/components/admin/add-wastage-form';
 
 export default function AdminDashboard() {
   return (
@@ -24,7 +24,10 @@ export default function AdminDashboard() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
             <LiveBookings />
             <DemandPrediction />
-            <WastageAnalytics />
+            <div className="flex flex-col gap-6">
+              <WastageAnalytics />
+              <AddWastageForm />
+            </div>
           </div>
         </div>
       </main>
