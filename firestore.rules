@@ -160,7 +160,7 @@ service cloud.firestore {
     match /bookings/{bookingId} {
       allow get: if isExistingDocumentOwner() || isAdmin();
       allow list: if isAdmin();
-      allow create: if isSignedIn() && isCreatingOwnDocument();
+      allow create: if (isSignedIn() && isCreatingOwnDocument()) || isAdmin();
       allow update: if (isExistingDocumentOwner() && request.resource.data.studentId == resource.data.studentId) || isAdmin();
       allow delete: if isExistingDocumentOwner() || isAdmin();
     }
